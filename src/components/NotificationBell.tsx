@@ -153,17 +153,17 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         aria-haspopup="dialog"
         aria-label={ui.notifications.bellLabel}
         title={ui.notifications.bellLabel}
-        className={`relative inline-flex items-center justify-center w-10 h-10 rounded-lg border transition-colors shrink-0 ${
+        className={`relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-lg border transition-colors shrink-0 ${
           open
             ? 'border-[#2563EB] bg-blue-50 dark:bg-blue-950/50 text-[#2563EB] dark:text-[#60A5FA]'
             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C33] text-slate-700 dark:text-slate-200 hover:border-[#2563EB] dark:hover:border-[#60A5FA]'
         }`}
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         {unreadCount > 0 && (
           <span
             aria-label={`${unreadCount} unread updates`}
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white font-mono text-[10px] font-bold tabular-nums flex items-center justify-center shadow-[0_0_8px_rgba(220,38,38,0.65)] ring-2 ring-white dark:ring-[#0B1324]"
+            className="absolute -top-1 -right-1 min-w-[16px] h-[16px] sm:min-w-[18px] sm:h-[18px] px-1 rounded-full bg-red-600 text-white font-mono text-[9px] sm:text-[10px] font-bold tabular-nums flex items-center justify-center shadow-[0_0_8px_rgba(220,38,38,0.65)] ring-2 ring-white dark:ring-[#0B1324]"
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>

@@ -1090,38 +1090,6 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, []);
 
-  // Adaptive Navbar: observe Hero Search visibility so navbar magnifying glass hides at top & reveals on scroll
-  useEffect(() => {
-    if (isAdminAuthenticated) return;
-    const el = heroSearchRef.current;
-    if (!el) return;
-
-    if (typeof IntersectionObserver !== 'undefined') {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
-          if (entry) {
-            setHeroSearchVisible(entry.isIntersecting);
-          }
-        },
-        {
-          threshold: 0,
-          rootMargin: '-64px 0px 0px 0px',
-        }
-      );
-      observer.observe(el);
-      return () => observer.disconnect();
-    }
-
-    const onScroll = () => {
-      const rect = el.getBoundingClientRect();
-      setHeroSearchVisible(rect.bottom > 64);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [isAdminAuthenticated]);
-
   // Capture user search keywords (debounced) to prioritize matching topics in the 6-slot Trending Panel
   useEffect(() => {
     const trimmed = filters.search.trim();
@@ -2627,6 +2595,40 @@ export default function App() {
       filters.category !== 'All' ||
       activeFilterCount > 0
   );
+
+  // Adaptive Navbar: observe Hero Search visibility so navbar magnifying glass hides at top & reveals on scroll
+  useEffect(() => {
+    if (isAdminAuthenticated || isDedicatedViewActive) return;
+    const el = heroSearchRef.current;
+    if (!el) return;
+
+    const updateVisibility = () => {
+      const rect = el.getBoundingClientRect();
+      setHeroSearchVisible(rect.bottom > 56);
+    };
+
+    updateVisibility();
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setHeroSearchVisible(entry.isIntersecting);
+          }
+        },
+        {
+          threshold: 0,
+          rootMargin: '-56px 0px 0px 0px',
+        }
+      );
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    return () => window.removeEventListener('scroll', updateVisibility);
+  }, [isAdminAuthenticated, isDedicatedViewActive]);
 
   const isAnyOverlayOpen = Boolean(
     activeReaderSession ||
