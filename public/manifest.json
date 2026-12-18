@@ -1,0 +1,76 @@
+{
+  "id": "/",
+  "name": "StudyGrid",
+  "short_name": "StudyGrid",
+  "description": "Free Indian learning hub with NCERT & State Board books, chapter web reader, branded PDFs, Govt Exam prep, Computer/CCC Hub, and interactive STEM labs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "dir": "ltr",
+  "lang": "en-IN",
+  "theme_color": "#0b1324",
+  "background_color": "#0b1324",
+  "prefer_related_applications": false,
+  "categories": ["education", "books", "reference"],
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "School NCERT Books",
+      "short_name": "School Books",
+      "description": "Browse NCERT & State Board syllabus, books, notes, and Previous Year Question Papers from Class 1 to Class 12",
+      "url": "/?track=school",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Govt Job Exams",
+      "short_name": "Govt Exams",
+      "description": "Railways, SSC, UPSC, Banking & State Exam papers and notes",
+      "url": "/?track=govt-jobs",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mathematics & Graphs",
+      "short_name": "Maths & Graphs",
+      "description": "Class 9-12 & College Mathematics chapters, formulas, and interactive graphs",
+      "url": "/?track=graphs",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Computer & CCC Hub",
+      "short_name": "CCC & Typing",
+      "description": "NIELIT CCC, SSC Typing Test guides and MS Office shortcuts",
+      "url": "/?hub=computer",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# TODO: replace with real domain when purchased
+Sitemap: https://ais-pre-hcgiea3kwcrz5c6bvyferb-414559415804.asia-northeast1.run.app/sitemap.xml

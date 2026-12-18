@@ -1,0 +1,502 @@
+{
+  "entities": {
+    "StudyMaterialDoc": {
+      "title": "Study Material",
+      "description": "An individual published study material, textbook, chapter, PYQ, or Google Drive PDF stored in StudyGrid.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the study note, chapter, or PDF",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "classLevel": {
+          "type": "string",
+          "description": "Class 1..Class 12 or N/A",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "section": {
+          "type": "string",
+          "description": "Primary curriculum section (School, Entrance, Govt Jobs, College)",
+          "enum": ["School", "Entrance", "Govt Jobs", "College"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "resourceType": {
+          "type": "string",
+          "description": "Study material category type",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "driveUrl": {
+          "type": "string",
+          "description": "Google Drive PDF or external official resource URL (empty string if text-only lesson)",
+          "maxLength": 1000
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether this material is published to the public StudyGrid site"
+        },
+        "boardOrExam": {
+          "type": "string",
+          "description": "Board, Entrance Exam, Govt Exam Body, or College Course",
+          "maxLength": 150
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["National", "State"],
+          "description": "National or State scope"
+        },
+        "stream": {
+          "type": "string",
+          "enum": ["Science", "Commerce", "Arts"],
+          "description": "Academic stream for Class 11 & 12 or CUET"
+        },
+        "medium": {
+          "type": "string",
+          "enum": ["English", "Hindi"],
+          "description": "Instruction medium"
+        },
+        "year": {
+          "type": "string",
+          "description": "Publication or exam year",
+          "maxLength": 20
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short 1-2 line card overview",
+          "maxLength": 2000
+        },
+        "articleContent": {
+          "type": "string",
+          "description": "Full structured lesson markdown content",
+          "maxLength": 60000
+        },
+        "keyTopics": {
+          "type": "array",
+          "description": "Bounded list of up to 25 topic tags"
+        },
+        "diagramUrls": {
+          "type": "array",
+          "description": "Bounded list of up to 10 diagram image URLs"
+        },
+        "isOfficialLink": {
+          "type": "boolean",
+          "description": "Whether driveUrl points to an official government/NCERT portal"
+        },
+        "verifiedLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bookTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "chapterNumber": {
+          "type": "number"
+        },
+        "chapterTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "university": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "collegeGroup": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "collegeTrack": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "yearSemester": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "govtType": {
+          "type": "string",
+          "enum": ["Central", "State"]
+        },
+        "govtState": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "jobGroup": {
+          "type": "string",
+          "enum": ["Group A", "Group B", "Group C", "Group D"]
+        },
+        "govtPost": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "estimatedReadMin": {
+          "type": "number"
+        },
+        "isUserAdded": {
+          "type": "boolean"
+        },
+        "sections": {
+          "type": "array",
+          "description": "Bounded optional array of structured lesson sections"
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase UID of the admin who last saved this document",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last document update"
+        }
+      },
+      "required": [
+        "title",
+        "classLevel",
+        "section",
+        "subject",
+        "resourceType",
+        "driveUrl",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUserDoc": {
+      "title": "Admin Allowlist Record",
+      "description": "Trusted administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "QuizDoc": {
+      "title": "Practice Quiz Question",
+      "description": "A practice MCQ item stored in Firestore quizzes collection.",
+      "type": "object",
+      "properties": {
+        "examGroup": { "type": "string", "enum": ["Board Exams", "Competitive & Govt Exams"] },
+        "examTrack": { "type": "string", "maxLength": 120 },
+        "stream": { "type": "string", "enum": ["Science", "Commerce", "Arts"] },
+        "collegeCourse": { "type": "string", "maxLength": 120 },
+        "yearSemester": { "type": "string", "maxLength": 80 },
+        "govtType": { "type": "string", "enum": ["Central", "State"] },
+        "govtState": { "type": "string", "maxLength": 80 },
+        "jobGroup": { "type": "string", "enum": ["Group A", "Group B", "Group C", "Group D"] },
+        "govtExamName": { "type": "string", "maxLength": 150 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subjectTag": { "type": "string", "maxLength": 200 },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "question": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "number" },
+        "explanation": { "type": "string", "maxLength": 4000 },
+        "isUserAdded": { "type": "boolean" },
+        "isEdited": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examGroup", "examTrack", "subject", "difficulty", "question", "options", "correctIndex", "explanation", "createdAt", "updatedAt"]
+    },
+    "NoticeDoc": {
+      "title": "Ticker Notice",
+      "description": "An announcement shown in the top notice ticker.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "targetSection": { "type": "string", "enum": ["materials", "quiz", "lab", "official", "results", "current-affairs"] },
+        "externalUrl": { "type": "string", "maxLength": 1000 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "category", "dateLabel", "active", "createdAt", "updatedAt"]
+    },
+    "ExamResultDoc": {
+      "title": "Exam Result or Admit Card Link",
+      "description": "Official exam result, admit card, or notification link.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "category": { "type": "string", "enum": ["School Board", "Entrance Exam", "Govt Job", "College"] },
+        "university": { "type": "string", "maxLength": 120 },
+        "boardOrExam": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "govtType": { "type": "string", "enum": ["Central", "State"] },
+        "govtState": { "type": "string", "maxLength": 80 },
+        "govtPost": { "type": "string", "maxLength": 150 },
+        "classLevel": { "type": "string", "maxLength": 60 },
+        "year": { "type": "string", "maxLength": 20 },
+        "officialUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Declared", "Active", "Upcoming"] },
+        "itemType": { "type": "string", "enum": ["Result", "Admit Card", "Notification"] },
+        "isNew": { "type": "boolean" },
+        "updatedNote": { "type": "string", "maxLength": 300 },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "isUserAdded": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "boardOrExam", "classLevel", "year", "officialUrl", "status", "createdAt", "updatedAt"]
+    },
+    "CurrentAffairsDoc": {
+      "title": "Current Affairs Capsule",
+      "description": "Daily Current Affairs and GK bullet entry.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "category": { "type": "string", "enum": ["National", "International", "Sports", "Awards", "Govt Schemes"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "examTip": { "type": "string", "maxLength": 1000 },
+        "isUserAdded": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "title", "category", "summary", "createdAt", "updatedAt"]
+    },
+    "NotificationDoc": {
+      "title": "Live Notification & Trending Slot",
+      "description": "Bell notification and Home Trending card item.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "tag": { "type": "string", "enum": ["Result", "Admit Card", "Job Notification", "Study Material"] },
+        "targetCategory": { "type": "string", "enum": ["School", "Entrance", "Govt Jobs", "College"] },
+        "date": { "type": "string", "maxLength": 30 },
+        "linkUrl": { "type": "string", "maxLength": 1000 },
+        "actionLabel": { "type": "string", "maxLength": 80 },
+        "materialId": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "publishedToBell": { "type": "boolean" },
+        "showInTrending": { "type": "boolean" },
+        "trendingBadge": { "type": "string", "maxLength": 60 },
+        "trendingOrder": { "type": "number" },
+        "expiryDuration": { "type": "string", "enum": ["24h", "48h", "72h", "7d", "manual"] },
+        "expiresAt": { "type": ["number", "null"] },
+        "isRead": { "type": "boolean" },
+        "readAt": { "type": "string", "format": "date-time" },
+        "isUserAdded": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "tag", "targetCategory", "date", "publishedToBell", "createdAt", "updatedAt"]
+    },
+    "NoteRequestDoc": {
+      "title": "Student Note Request",
+      "description": "Missing study material or paper request submitted by a student.",
+      "type": "object",
+      "properties": {
+        "studentName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional nickname (empty string if omitted)."
+        },
+        "boardOrExam": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "classOrPost": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "subjectOrTopic": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "dateLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Pending", "Fulfilled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "boardOrExam", "classOrPost", "subjectOrTopic", "dateLabel", "status", "createdAt", "updatedAt"]
+    },
+    "AdSenseConfigDoc": {
+      "title": "Google AdSense Configuration",
+      "description": "Site-wide Google AdSense publisher ID, global enabled flag, and slot settings.",
+      "type": "object",
+      "properties": {
+        "publisherId": { "type": "string", "maxLength": 40 },
+        "enabled": { "type": "boolean" },
+        "slots": { "type": "object" },
+        "slotIds": { "type": "object" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["publisherId", "enabled", "slots", "slotIds", "createdAt", "updatedAt"]
+    },
+    "ComputerGuideDoc": {
+      "title": "Computer & Skill Hub Guide",
+      "description": "Study guide for NIELIT CCC, SSC/Govt Typing Tests, MS Office, and Computer GK.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "topicName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "resourceKind": {
+          "type": "string",
+          "enum": ["Syllabus", "Books", "Notes", "MCQs", "Sample Papers", "Previous Year Question Paper"]
+        },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "keywords": { "type": "array" },
+        "articleContent": { "type": "string", "minLength": 1, "maxLength": 60000 },
+        "examOrTarget": { "type": "string", "maxLength": 200 },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "estimatedReadMin": { "type": "number" },
+        "updatedDate": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "pdfUrl": { "type": "string", "maxLength": 1000 },
+        "isUserAdded": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "topicName", "summary", "keywords", "articleContent", "updatedDate", "createdAt", "updatedAt"]
+    },
+    "CustomGraphDoc": {
+      "title": "Custom Graph / Simulator / Geography Figure",
+      "description": "Admin-added interactive graph, science simulator, or geography diagram.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "subtitle": { "type": "string", "maxLength": 500 },
+        "destination": { "type": "string", "enum": ["interactive-graphs", "science", "geography-charts"] },
+        "graphSubject": { "type": "string", "enum": ["mathematics", "economics"] },
+        "studyMotive": { "type": "string", "enum": ["school", "college", "competitive", "all"] },
+        "schoolClasses": { "type": "array" },
+        "collegeYears": { "type": "array" },
+        "scienceBranch": { "type": "string", "enum": ["physics", "chemistry", "biology"] },
+        "figureKind": { "type": "string", "enum": ["interactive-graph", "figure-diagram", "3d-model"] },
+        "plotterPreset": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "formulaLabel": { "type": "string", "maxLength": 200 },
+        "diagramImageUrl": { "type": "string", "maxLength": 1000 },
+        "model3dUrl": { "type": "string", "maxLength": 1000 },
+        "keyPoints": { "type": "array" },
+        "schoolNote": { "type": "string", "maxLength": 4000 },
+        "collegeNote": { "type": "string", "maxLength": 4000 },
+        "competitiveNote": { "type": "string", "maxLength": 4000 },
+        "generalNote": { "type": "string", "maxLength": 4000 },
+        "externalUrl": { "type": "string", "maxLength": 1000 },
+        "isUserAdded": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subtitle", "destination", "plotterPreset", "createdAt", "updatedAt"]
+    },
+    "SiteSettingsDoc": {
+      "title": "Site Visibility Settings",
+      "description": "Site-wide content visibility settings (hidden item IDs and hide-empty-sections toggle).",
+      "type": "object",
+      "properties": {
+        "hideEmptySections": { "type": "boolean" },
+        "hiddenItemIds": { "type": "array", "description": "Bounded list of up to 500 hidden built-in or custom item IDs" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hideEmptySections", "hiddenItemIds", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/study_materials/{materialId}": {
+      "schema": {
+        "$ref": "#/entities/StudyMaterialDoc"
+      },
+      "description": "Published StudyGrid notes, textbooks, syllabus guides, and Google Drive PDF links."
+    },
+    "/quizzes/{quizId}": {
+      "schema": {
+        "$ref": "#/entities/QuizDoc"
+      },
+      "description": "Practice MCQ questions for Board and Competitive exams."
+    },
+    "/notices/{noticeId}": {
+      "schema": {
+        "$ref": "#/entities/NoticeDoc"
+      },
+      "description": "Live announcement ticker notices."
+    },
+    "/results/{resultId}": {
+      "schema": {
+        "$ref": "#/entities/ExamResultDoc"
+      },
+      "description": "Official exam results, admit cards, and portal notifications."
+    },
+    "/current_affairs/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/CurrentAffairsDoc"
+      },
+      "description": "Daily Current Affairs capsules."
+    },
+    "/notifications/{notifId}": {
+      "schema": {
+        "$ref": "#/entities/NotificationDoc"
+      },
+      "description": "Live header bell notifications and trending home feed entries."
+    },
+    "/note_requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/NoteRequestDoc"
+      },
+      "description": "Student requests for missing notes and question papers (public create, admin read/update/delete)."
+    },
+    "/adsense_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/AdSenseConfigDoc"
+      },
+      "description": "Site-wide Google AdSense configuration (public read, admin write)."
+    },
+    "/computer_guides/{guideId}": {
+      "schema": {
+        "$ref": "#/entities/ComputerGuideDoc"
+      },
+      "description": "Computer & Skill Hub guides (public read, admin write)."
+    },
+    "/custom_graphs/{graphId}": {
+      "schema": {
+        "$ref": "#/entities/CustomGraphDoc"
+      },
+      "description": "Custom graphs, science simulators, and geography diagrams (public read, admin write)."
+    },
+    "/site_settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSettingsDoc"
+      },
+      "description": "Global site visibility settings including hidden items and empty-section toggle (public read, admin write)."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUserDoc"
+      },
+      "description": "Protected allowlist of authorized StudyGrid administrators."
+    }
+  }
+}

@@ -1,0 +1,914 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Reusable Hardened Global Helpers ===
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email == 'sumitkumar20170210469@gmail.com';
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string &&
+        url.size() <= 1000 &&
+        (url == '' || url.matches('^https?://.*'));
+    }
+
+    function isValidStringChunk5(list, start, maxLen) {
+      return list.size() <= start || (
+        (list[start] is string && list[start].size() <= maxLen) &&
+        (list.size() <= start + 1 || (list[start + 1] is string && list[start + 1].size() <= maxLen)) &&
+        (list.size() <= start + 2 || (list[start + 2] is string && list[start + 2].size() <= maxLen)) &&
+        (list.size() <= start + 3 || (list[start + 3] is string && list[start + 3].size() <= maxLen)) &&
+        (list.size() <= start + 4 || (list[start + 4] is string && list[start + 4].size() <= maxLen))
+      );
+    }
+
+    function isValidStringList10(list, maxLen) {
+      return list is list &&
+        list.size() <= 10 &&
+        isValidStringChunk5(list, 0, maxLen) &&
+        isValidStringChunk5(list, 5, maxLen);
+    }
+
+    function isValidStringList25(list, maxLen) {
+      return list is list &&
+        list.size() <= 25 &&
+        isValidStringChunk5(list, 0, maxLen) &&
+        isValidStringChunk5(list, 5, maxLen) &&
+        isValidStringChunk5(list, 10, maxLen) &&
+        isValidStringChunk5(list, 15, maxLen) &&
+        isValidStringChunk5(list, 20, maxLen);
+    }
+
+    function isValidStringList30(list, maxLen) {
+      return list is list &&
+        list.size() <= 30 &&
+        isValidStringChunk5(list, 0, maxLen) &&
+        isValidStringChunk5(list, 5, maxLen) &&
+        isValidStringChunk5(list, 10, maxLen) &&
+        isValidStringChunk5(list, 15, maxLen) &&
+        isValidStringChunk5(list, 20, maxLen) &&
+        isValidStringChunk5(list, 25, maxLen);
+    }
+
+    function isValidStringChunk25(list, start, maxLen) {
+      return list.size() <= start || (
+        isValidStringChunk5(list, start, maxLen) &&
+        isValidStringChunk5(list, start + 5, maxLen) &&
+        isValidStringChunk5(list, start + 10, maxLen) &&
+        isValidStringChunk5(list, start + 15, maxLen) &&
+        isValidStringChunk5(list, start + 20, maxLen)
+      );
+    }
+
+    // Validates the first 100 elements and tail element so 500-item lists stay safely
+    // below Firestore's 1,000-expression-per-request runtime evaluation limit.
+    function isValidHiddenItemIdsList(list) {
+      return list is list &&
+        list.size() <= 500 &&
+        isValidStringChunk25(list, 0, 128) &&
+        isValidStringChunk25(list, 25, 128) &&
+        isValidStringChunk25(list, 50, 128) &&
+        isValidStringChunk25(list, 75, 128) &&
+        (list.size() == 0 || (list[list.size() - 1] is string && list[list.size() - 1].size() <= 128));
+    }
+
+    function isValidMapChunk5(list, start) {
+      return list.size() <= start || (
+        (list[start] is map) &&
+        (list.size() <= start + 1 || list[start + 1] is map) &&
+        (list.size() <= start + 2 || list[start + 2] is map) &&
+        (list.size() <= start + 3 || list[start + 3] is map) &&
+        (list.size() <= start + 4 || list[start + 4] is map)
+      );
+    }
+
+    function isValidMapList30(list) {
+      return list is list &&
+        list.size() <= 30 &&
+        isValidMapChunk5(list, 0) &&
+        isValidMapChunk5(list, 5) &&
+        isValidMapChunk5(list, 10) &&
+        isValidMapChunk5(list, 15) &&
+        isValidMapChunk5(list, 20) &&
+        isValidMapChunk5(list, 25);
+    }
+
+    function isValidStudyMaterial(data) {
+      return data.keys().hasAll([
+          'title',
+          'classLevel',
+          'section',
+          'subject',
+          'resourceType',
+          'driveUrl',
+          'isPublished',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'classLevel',
+          'section',
+          'subject',
+          'resourceType',
+          'driveUrl',
+          'isPublished',
+          'boardOrExam',
+          'scope',
+          'stream',
+          'medium',
+          'year',
+          'summary',
+          'articleContent',
+          'keyTopics',
+          'diagramUrls',
+          'isOfficialLink',
+          'verifiedLabel',
+          'bookTitle',
+          'chapterNumber',
+          'chapterTitle',
+          'university',
+          'collegeGroup',
+          'collegeTrack',
+          'yearSemester',
+          'govtType',
+          'govtState',
+          'jobGroup',
+          'govtPost',
+          'estimatedReadMin',
+          'isUserAdded',
+          'sections',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.classLevel is string && data.classLevel.size() >= 1 && data.classLevel.size() <= 40 &&
+        data.section in ['School', 'Entrance', 'Govt Jobs', 'College'] &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+        data.resourceType is string && data.resourceType.size() >= 1 && data.resourceType.size() <= 80 &&
+        isValidOptionalUrl(data.driveUrl) &&
+        data.isPublished is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('boardOrExam' in data) || (data.boardOrExam is string && data.boardOrExam.size() <= 150)) &&
+        (!('scope' in data) || data.scope in ['National', 'State']) &&
+        (!('stream' in data) || data.stream in ['Science', 'Commerce', 'Arts']) &&
+        (!('medium' in data) || data.medium in ['English', 'Hindi']) &&
+        (!('year' in data) || (data.year is string && data.year.size() <= 20)) &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 2000)) &&
+        (!('articleContent' in data) || (data.articleContent is string && data.articleContent.size() <= 60000)) &&
+        (!('keyTopics' in data) || isValidStringList25(data.keyTopics, 200)) &&
+        (!('diagramUrls' in data) || isValidStringList10(data.diagramUrls, 1000)) &&
+        (!('isOfficialLink' in data) || data.isOfficialLink is bool) &&
+        (!('verifiedLabel' in data) || (data.verifiedLabel is string && data.verifiedLabel.size() <= 120)) &&
+        (!('bookTitle' in data) || (data.bookTitle is string && data.bookTitle.size() <= 200)) &&
+        (!('chapterNumber' in data) || (data.chapterNumber is number && data.chapterNumber >= 1 && data.chapterNumber <= 500)) &&
+        (!('chapterTitle' in data) || (data.chapterTitle is string && data.chapterTitle.size() <= 200)) &&
+        (!('university' in data) || (data.university is string && data.university.size() <= 120)) &&
+        (!('collegeGroup' in data) || (data.collegeGroup is string && data.collegeGroup.size() <= 120)) &&
+        (!('collegeTrack' in data) || (data.collegeTrack is string && data.collegeTrack.size() <= 80)) &&
+        (!('yearSemester' in data) || (data.yearSemester is string && data.yearSemester.size() <= 80)) &&
+        (!('govtType' in data) || data.govtType in ['Central', 'State']) &&
+        (!('govtState' in data) || (data.govtState is string && data.govtState.size() <= 80)) &&
+        (!('jobGroup' in data) || data.jobGroup in ['Group A', 'Group B', 'Group C', 'Group D']) &&
+        (!('govtPost' in data) || (data.govtPost is string && data.govtPost.size() <= 150)) &&
+        (!('estimatedReadMin' in data) || (data.estimatedReadMin is number && data.estimatedReadMin >= 1 && data.estimatedReadMin <= 300)) &&
+        (!('isUserAdded' in data) || data.isUserAdded is bool) &&
+        (!('sections' in data) || isValidMapList30(data.sections)) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidQuiz(data) {
+      return data.keys().hasAll([
+          'examGroup',
+          'examTrack',
+          'subject',
+          'difficulty',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'examGroup',
+          'examTrack',
+          'stream',
+          'collegeCourse',
+          'yearSemester',
+          'govtType',
+          'govtState',
+          'jobGroup',
+          'govtExamName',
+          'subject',
+          'subjectTag',
+          'difficulty',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'isUserAdded',
+          'isEdited',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.examGroup in ['Board Exams', 'Competitive & Govt Exams'] &&
+        data.examTrack is string && data.examTrack.size() >= 1 && data.examTrack.size() <= 120 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+        data.difficulty in ['Easy', 'Medium', 'Hard'] &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 2000 &&
+        data.options is list && data.options.size() == 4 &&
+        data.options[0] is string && data.options[0].size() <= 1000 &&
+        data.options[1] is string && data.options[1].size() <= 1000 &&
+        data.options[2] is string && data.options[2].size() <= 1000 &&
+        data.options[3] is string && data.options[3].size() <= 1000 &&
+        data.correctIndex is number && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+        data.explanation is string && data.explanation.size() <= 4000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('stream' in data) || data.stream in ['Science', 'Commerce', 'Arts']) &&
+        (!('collegeCourse' in data) || (data.collegeCourse is string && data.collegeCourse.size() <= 120)) &&
+        (!('yearSemester' in data) || (data.yearSemester is string && data.yearSemester.size() <= 80)) &&
+        (!('govtType' in data) || data.govtType in ['Central', 'State']) &&
+        (!('govtState' in data) || (data.govtState is string && data.govtState.size() <= 80)) &&
+        (!('jobGroup' in data) || data.jobGroup in ['Group A', 'Group B', 'Group C', 'Group D']) &&
+        (!('govtExamName' in data) || (data.govtExamName is string && data.govtExamName.size() <= 150)) &&
+        (!('subjectTag' in data) || (data.subjectTag is string && data.subjectTag.size() <= 200)) &&
+        (!('isUserAdded' in data) || data.isUserAdded is bool) &&
+        (!('isEdited' in data) || data.isEdited is bool) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll([
+          'text',
+          'category',
+          'dateLabel',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'text',
+          'category',
+          'dateLabel',
+          'active',
+          'targetSection',
+          'externalUrl',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.dateLabel is string && data.dateLabel.size() <= 60 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('targetSection' in data) || data.targetSection in ['materials', 'quiz', 'lab', 'official', 'results', 'current-affairs']) &&
+        (!('externalUrl' in data) || isValidOptionalUrl(data.externalUrl)) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidResult(data) {
+      return data.keys().hasAll([
+          'title',
+          'category',
+          'boardOrExam',
+          'classLevel',
+          'year',
+          'officialUrl',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug',
+          'title',
+          'category',
+          'university',
+          'boardOrExam',
+          'govtType',
+          'govtState',
+          'govtPost',
+          'classLevel',
+          'year',
+          'officialUrl',
+          'status',
+          'itemType',
+          'isNew',
+          'updatedNote',
+          'publishedDate',
+          'description',
+          'isUserAdded',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.category in ['School Board', 'Entrance Exam', 'Govt Job', 'College'] &&
+        data.boardOrExam is string && data.boardOrExam.size() >= 1 && data.boardOrExam.size() <= 150 &&
+        data.classLevel is string && data.classLevel.size() <= 60 &&
+        data.year is string && data.year.size() <= 20 &&
+        data.officialUrl is string && data.officialUrl.size() >= 1 && data.officialUrl.size() <= 1000 &&
+        data.officialUrl.matches('^https?://.*') &&
+        data.status in ['Declared', 'Active', 'Upcoming'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('slug' in data) || (data.slug is string && data.slug.size() <= 200)) &&
+        (!('university' in data) || (data.university is string && data.university.size() <= 120)) &&
+        (!('govtType' in data) || data.govtType in ['Central', 'State']) &&
+        (!('govtState' in data) || (data.govtState is string && data.govtState.size() <= 80)) &&
+        (!('govtPost' in data) || (data.govtPost is string && data.govtPost.size() <= 150)) &&
+        (!('itemType' in data) || data.itemType in ['Result', 'Admit Card', 'Notification']) &&
+        (!('isNew' in data) || data.isNew is bool) &&
+        (!('updatedNote' in data) || (data.updatedNote is string && data.updatedNote.size() <= 300)) &&
+        (!('publishedDate' in data) || (data.publishedDate is string && data.publishedDate.size() <= 40)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 4000)) &&
+        (!('isUserAdded' in data) || data.isUserAdded is bool) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidCurrentAffairs(data) {
+      return data.keys().hasAll([
+          'date',
+          'title',
+          'category',
+          'summary',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'date',
+          'title',
+          'category',
+          'summary',
+          'examTip',
+          'isUserAdded',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 30 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.category in ['National', 'International', 'Sports', 'Awards', 'Govt Schemes'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 4000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('examTip' in data) || (data.examTip is string && data.examTip.size() <= 1000)) &&
+        (!('isUserAdded' in data) || data.isUserAdded is bool) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'title',
+          'tag',
+          'targetCategory',
+          'date',
+          'publishedToBell',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug',
+          'title',
+          'tag',
+          'targetCategory',
+          'date',
+          'linkUrl',
+          'actionLabel',
+          'materialId',
+          'description',
+          'publishedToBell',
+          'showInTrending',
+          'trendingBadge',
+          'trendingOrder',
+          'expiryDuration',
+          'expiresAt',
+          'isRead',
+          'readAt',
+          'isUserAdded',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.tag in ['Result', 'Admit Card', 'Job Notification', 'Study Material'] &&
+        data.targetCategory in ['School', 'Entrance', 'Govt Jobs', 'College'] &&
+        data.date is string && data.date.size() <= 30 &&
+        data.publishedToBell is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('slug' in data) || (data.slug is string && data.slug.size() <= 200)) &&
+        (!('linkUrl' in data) || isValidOptionalUrl(data.linkUrl)) &&
+        (!('actionLabel' in data) || (data.actionLabel is string && data.actionLabel.size() <= 80)) &&
+        (!('materialId' in data) || (data.materialId is string && data.materialId.size() <= 128)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 4000)) &&
+        (!('showInTrending' in data) || data.showInTrending is bool) &&
+        (!('trendingBadge' in data) || (data.trendingBadge is string && data.trendingBadge.size() <= 60)) &&
+        (!('trendingOrder' in data) || data.trendingOrder is number) &&
+        (!('expiryDuration' in data) || data.expiryDuration in ['24h', '48h', '72h', '7d', 'manual']) &&
+        (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is number) &&
+        (!('isRead' in data) || data.isRead is bool) &&
+        (!('readAt' in data) || data.readAt is timestamp) &&
+        (!('isUserAdded' in data) || data.isUserAdded is bool) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidNoteRequestFields(data) {
+      return data.keys().hasAll([
+          'studentName',
+          'boardOrExam',
+          'classOrPost',
+          'subjectOrTopic',
+          'dateLabel',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentName',
+          'boardOrExam',
+          'classOrPost',
+          'subjectOrTopic',
+          'dateLabel',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.studentName is string && data.studentName.size() <= 100 &&
+        data.boardOrExam is string && data.boardOrExam.size() >= 1 && data.boardOrExam.size() <= 120 &&
+        data.classOrPost is string && data.classOrPost.size() >= 1 && data.classOrPost.size() <= 100 &&
+        data.subjectOrTopic is string && data.subjectOrTopic.size() >= 1 && data.subjectOrTopic.size() <= 1000 &&
+        data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40 &&
+        data.status in ['Pending', 'Fulfilled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdSenseConfig(data) {
+      return data.keys().hasAll([
+          'publisherId',
+          'enabled',
+          'slots',
+          'slotIds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'publisherId',
+          'enabled',
+          'slots',
+          'slotIds',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.publisherId is string && data.publisherId.size() <= 40 &&
+        (data.publisherId == '' || data.publisherId.matches('^ca-pub-[0-9]{16}$')) &&
+        data.enabled is bool &&
+        data.slots is map &&
+        data.slots.keys().hasAll(['homeBanner', 'inFeedMaterials', 'readerFooter', 'labFooter']) &&
+        data.slots.keys().hasOnly(['homeBanner', 'inFeedMaterials', 'readerFooter', 'labFooter']) &&
+        data.slots.homeBanner is bool &&
+        data.slots.inFeedMaterials is bool &&
+        data.slots.readerFooter is bool &&
+        data.slots.labFooter is bool &&
+        data.slotIds is map &&
+        data.slotIds.keys().hasAll(['homeBanner', 'inFeedMaterials', 'readerFooter', 'labFooter']) &&
+        data.slotIds.keys().hasOnly(['homeBanner', 'inFeedMaterials', 'readerFooter', 'labFooter']) &&
+        data.slotIds.homeBanner is string && data.slotIds.homeBanner.size() <= 40 &&
+        data.slotIds.inFeedMaterials is string && data.slotIds.inFeedMaterials.size() <= 40 &&
+        data.slotIds.readerFooter is string && data.slotIds.readerFooter.size() <= 40 &&
+        data.slotIds.labFooter is string && data.slotIds.labFooter.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidComputerGuide(data) {
+      return data.keys().hasAll([
+          'title',
+          'topicName',
+          'summary',
+          'keywords',
+          'articleContent',
+          'updatedDate',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug',
+          'title',
+          'topicName',
+          'resourceKind',
+          'summary',
+          'keywords',
+          'articleContent',
+          'examOrTarget',
+          'difficulty',
+          'estimatedReadMin',
+          'updatedDate',
+          'pdfUrl',
+          'isUserAdded',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.topicName is string && data.topicName.size() >= 1 && data.topicName.size() <= 120 &&
+        data.summary is string && data.summary.size() <= 2000 &&
+        isValidStringList30(data.keywords, 120) &&
+        data.articleContent is string && data.articleContent.size() >= 1 && data.articleContent.size() <= 60000 &&
+        data.updatedDate is string && data.updatedDate.size() >= 1 && data.updatedDate.size() <= 30 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('slug' in data) || (data.slug is string && data.slug.size() <= 200)) &&
+        (!('resourceKind' in data) || data.resourceKind in ['Syllabus', 'Books', 'Notes', 'MCQs', 'Sample Papers', 'Previous Year Question Paper']) &&
+        (!('examOrTarget' in data) || (data.examOrTarget is string && data.examOrTarget.size() <= 200)) &&
+        (!('difficulty' in data) || data.difficulty in ['Easy', 'Medium', 'Hard']) &&
+        (!('estimatedReadMin' in data) || (data.estimatedReadMin is number && data.estimatedReadMin >= 1 && data.estimatedReadMin <= 300)) &&
+        (!('pdfUrl' in data) || isValidOptionalUrl(data.pdfUrl)) &&
+        (!('isUserAdded' in data) || data.isUserAdded is bool) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidCustomGraph(data) {
+      return data.keys().hasAll([
+          'title',
+          'subtitle',
+          'destination',
+          'plotterPreset',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'subtitle',
+          'destination',
+          'graphSubject',
+          'studyMotive',
+          'schoolClasses',
+          'collegeYears',
+          'scienceBranch',
+          'figureKind',
+          'plotterPreset',
+          'formulaLabel',
+          'diagramImageUrl',
+          'model3dUrl',
+          'keyPoints',
+          'schoolNote',
+          'collegeNote',
+          'competitiveNote',
+          'generalNote',
+          'externalUrl',
+          'isUserAdded',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.subtitle is string && data.subtitle.size() <= 500 &&
+        data.destination in ['interactive-graphs', 'science', 'geography-charts'] &&
+        data.plotterPreset is string && data.plotterPreset.size() >= 1 && data.plotterPreset.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('graphSubject' in data) || data.graphSubject in ['mathematics', 'economics']) &&
+        (!('studyMotive' in data) || data.studyMotive in ['school', 'college', 'competitive', 'all']) &&
+        (!('schoolClasses' in data) || isValidStringList10(data.schoolClasses, 40)) &&
+        (!('collegeYears' in data) || isValidStringList10(data.collegeYears, 80)) &&
+        (!('scienceBranch' in data) || data.scienceBranch in ['physics', 'chemistry', 'biology']) &&
+        (!('figureKind' in data) || data.figureKind in ['interactive-graph', 'figure-diagram', '3d-model']) &&
+        (!('formulaLabel' in data) || (data.formulaLabel is string && data.formulaLabel.size() <= 200)) &&
+        (!('diagramImageUrl' in data) || isValidOptionalUrl(data.diagramImageUrl)) &&
+        (!('model3dUrl' in data) || isValidOptionalUrl(data.model3dUrl)) &&
+        (!('keyPoints' in data) || isValidStringList25(data.keyPoints, 300)) &&
+        (!('schoolNote' in data) || (data.schoolNote is string && data.schoolNote.size() <= 4000)) &&
+        (!('collegeNote' in data) || (data.collegeNote is string && data.collegeNote.size() <= 4000)) &&
+        (!('competitiveNote' in data) || (data.competitiveNote is string && data.competitiveNote.size() <= 4000)) &&
+        (!('generalNote' in data) || (data.generalNote is string && data.generalNote.size() <= 4000)) &&
+        (!('externalUrl' in data) || isValidOptionalUrl(data.externalUrl)) &&
+        (!('isUserAdded' in data) || data.isUserAdded is bool) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'hideEmptySections',
+          'hiddenItemIds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'hideEmptySections',
+          'hiddenItemIds',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.hideEmptySections is bool &&
+        isValidHiddenItemIdsList(data.hiddenItemIds) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid));
+    }
+
+    // === Public Study Materials Collection ===
+    match /study_materials/{materialId} {
+      allow get: if isValidId(materialId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(materialId) &&
+        isValidStudyMaterial(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(materialId) &&
+        isValidStudyMaterial(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(materialId) &&
+        isAdmin();
+    }
+
+    // === Practice Quizzes Collection ===
+    match /quizzes/{quizId} {
+      allow get: if isValidId(quizId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(quizId) &&
+        isValidQuiz(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(quizId) &&
+        isValidQuiz(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(quizId) &&
+        isAdmin();
+    }
+
+    // === Ticker Notices Collection ===
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(noticeId) &&
+        isValidNotice(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(noticeId) &&
+        isValidNotice(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(noticeId) &&
+        isAdmin();
+    }
+
+    // === Exam Results & Official Links Collection ===
+    match /results/{resultId} {
+      allow get: if isValidId(resultId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(resultId) &&
+        isValidResult(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(resultId) &&
+        isValidResult(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(resultId) &&
+        isAdmin();
+    }
+
+    // === Daily Current Affairs Collection ===
+    match /current_affairs/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidCurrentAffairs(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidCurrentAffairs(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isAdmin();
+    }
+
+    // === Live Notifications & Trending Feed Collection ===
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(notifId) &&
+        isValidNotification(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(notifId) &&
+        isValidNotification(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(notifId) &&
+        isAdmin();
+    }
+
+    // === Student Note Requests (Public Create with Strict Validation, Admin-Only Read/Update/Delete) ===
+    match /note_requests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(requestId) &&
+        isValidNoteRequestFields(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().status == 'Pending' &&
+            incoming().createdAt == request.time &&
+            requestId.matches('^req-[0-9]{10,16}(-[a-z0-9]{1,12})?$') &&
+            !incoming().subjectOrTopic.matches('^\\s*$') &&
+            !incoming().boardOrExam.matches('^\\s*$') &&
+            !incoming().subjectOrTopic.matches('(?i).*(https?://|www\\.|<script).*') &&
+            !incoming().boardOrExam.matches('(?i).*(https?://|www\\.|<script).*') &&
+            !incoming().studentName.matches('(?i).*(https?://|www\\.|<script).*')
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidNoteRequestFields(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isAdmin();
+    }
+
+    // === Site-Wide Google AdSense Config (Public Read, Admin-Only Write) ===
+    match /adsense_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(configId) &&
+        isValidAdSenseConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(configId) &&
+        isValidAdSenseConfig(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(configId) &&
+        isAdmin();
+    }
+
+    // === Computer & Skill Hub Guides (Public Read, Admin-Only Write) ===
+    match /computer_guides/{guideId} {
+      allow get: if isValidId(guideId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(guideId) &&
+        isValidComputerGuide(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(guideId) &&
+        isValidComputerGuide(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(guideId) &&
+        isAdmin();
+    }
+
+    // === Custom Graphs, Science Simulators & Geography Diagrams (Public Read, Admin-Only Write) ===
+    match /custom_graphs/{graphId} {
+      allow get: if isValidId(graphId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(graphId) &&
+        isValidCustomGraph(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(graphId) &&
+        isValidCustomGraph(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(graphId) &&
+        isAdmin();
+    }
+
+    // === Site-Wide Content Visibility Settings (Public Read, Admin-Only Write) ===
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isAdmin();
+    }
+
+    // === Protected Admin Allowlist (PII Isolated, No Client Self-Assignment) ===
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // === Lightweight Connectivity Probe Document ===
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

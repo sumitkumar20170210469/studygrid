@@ -1,0 +1,6 @@
+{
+  "name": "StudyGrid",
+  "description": "Learn • Explore • Practice • Achieve — A modern Indian educational learning platform with board & competitive exam notes, interactive math & science labs, practice quizzes, and an integrated content manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
