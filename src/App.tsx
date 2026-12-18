@@ -28,7 +28,7 @@ import { Navbar, NavTarget } from './components/Navbar';
 import { OfficialResourcesSection } from './components/OfficialResourcesSection';
 import { ActivePostDetail, PostDetailModal } from './components/PostDetailModal';
 import { PracticeQuizSection, QuizLaunchPreset } from './components/PracticeQuizSection';
-import { OfflineIndicator } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { RecentUploadsSection } from './components/RecentUploadsSection';
 import { RequestNoteModal, RequestNotePrefill } from './components/RequestNoteModal';
 import { SavedLibraryModal } from './components/SavedLibraryModal';

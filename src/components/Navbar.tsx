@@ -4,7 +4,6 @@ import { matchComputerGuidesByQuery } from '../data/computerSkillGuides';
 import { LANGUAGE_OPTIONS, UIStrings } from '../data/translations';
 import { ComputerSkillGuide, LiveNotificationItem, StudyMaterial, UILanguage } from '../types';
 import { NotificationBell } from './NotificationBell';
-import { PWAInstallButton } from './PWAInstallButton';
 
 export type NavTarget =
   | 'home'
@@ -294,9 +293,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             onNotificationAction={onNotificationAction}
             onViewAllPastUpdates={onViewAllPastUpdates}
           />
-
-          {/* PWA Install App Button (auto-hides once installed) */}
-          <PWAInstallButton compact />
 
           {/* Active Language Switcher (Shows full active language name like "English" on sm+, compact on narrow mobile) */}
           <div className="relative" ref={langDropdownRef}>
